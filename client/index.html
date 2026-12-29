@@ -1,0 +1,1081 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Client API Klub Sepak Bola</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      max-width: 1040px;
+      margin: 20px auto;
+      padding: 0 14px;
+      color: #222;
+    }
+
+    h1,
+    h2,
+    h3 {
+      color: #0b2545;
+    }
+
+    h2 {
+      margin-top: 28px;
+    }
+
+    .identitas {
+      margin: -6px 0 14px;
+      font-size: 13px;
+      color: #475569;
+    }
+
+    input,
+    select,
+    textarea {
+      padding: 7px;
+      margin: 3px 2px;
+      border: 1px solid #bbb;
+      border-radius: 4px;
+      font-family: inherit;
+    }
+
+    button {
+      padding: 7px 13px;
+      background: #0b2545;
+      color: #fff;
+      border: 0;
+      border-radius: 4px;
+      cursor: pointer;
+      margin: 2px;
+    }
+
+    button.ubah {
+      background: #2471a3;
+      padding: 4px 9px;
+    }
+
+    button.hapus {
+      background: #c0392b;
+      padding: 4px 9px;
+    }
+
+    button.sekunder {
+      background: #1f6f54;
+    }
+
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+    }
+
+    table {
+      border-collapse: collapse;
+      width: 100%;
+      min-width: 640px;
+      margin-top: 8px;
+      font-size: 14px;
+    }
+
+    th,
+    td {
+      border: 1px solid #ccc;
+      padding: 6px 8px;
+      text-align: left;
+      vertical-align: top;
+    }
+
+    th {
+      background: #0b2545;
+      color: #fff;
+    }
+
+    .section-box {
+      background: #fafafa;
+      border: 1px solid #ddd;
+      padding: 12px;
+      margin-top: 10px;
+      border-radius: 6px;
+    }
+
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .row>.section-box {
+      flex: 1 1 300px;
+      margin-top: 0;
+    }
+
+    #pesan {
+      margin: 12px 0;
+      padding: 9px 12px;
+      background: #eaf4fb;
+      border-left: 4px solid #1b7f9e;
+    }
+
+    #status {
+      padding: 8px;
+      background: #f0f0f0;
+      border-radius: 4px;
+    }
+
+    .token {
+      font-family: monospace;
+      font-size: 11px;
+      word-break: break-all;
+      color: #555;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 4px;
+      font-size: 12px;
+      background: #e6eef8;
+      color: #0b2545;
+    }
+
+    .badge.status-usulan {
+      background: #fff3cd;
+      color: #7a5200;
+    }
+
+    .badge.status-terjadwal {
+      background: #dbeafe;
+      color: #1d4ed8;
+    }
+
+    .badge.status-selesai {
+      background: #dcfce7;
+      color: #166534;
+    }
+
+    .badge.status-ditolak {
+      background: #fee2e2;
+      color: #991b1b;
+    }
+
+    @media (max-width: 640px) {
+      body {
+        margin: 12px auto;
+        padding: 0 10px;
+      }
+
+      #alamat {
+        width: 100%;
+        box-sizing: border-box;
+      }
+
+      input,
+      select,
+      textarea,
+      button {
+        width: 100%;
+        box-sizing: border-box;
+        margin: 4px 0;
+      }
+
+      td button {
+        width: auto;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <h1>Client API Klub Sepak Bola</h1>
+  <div class="identitas">Aurellia Callista Dewi — NIM 23670155 · Informatika UPGRIS</div>
+
+  <p>
+    Alamat server:
+    <input id="alamat" size="50" value="http://localhost/tws/proyek-akhir-23670155/server">
+  </p>
+
+  <h2>1. Autentikasi</h2>
+  <div class="row">
+    <div class="section-box">
+      <h3>Login</h3>
+      <input id="username" placeholder="Username" value="admin">
+      <input id="password" type="password" placeholder="Password" value="admin123">
+      <button onclick="login()">Login</button>
+      <button onclick="logout()">Logout</button>
+      <p id="status">Belum login.</p>
+      <div class="token" id="tokenTampil"></div>
+    </div>
+
+    <div class="section-box">
+      <h3>Registrasi (Role: anggota)</h3>
+      <input id="regNama" placeholder="Nama lengkap">
+      <input id="regUsername" placeholder="Username (4-30 alnum)">
+      <input id="regEmail" type="email" placeholder="Email">
+      <input id="regPassword" type="password" placeholder="Password (min. 8)">
+      <button onclick="registerUser()">Register</button>
+    </div>
+
+    <div class="section-box">
+      <h3>Ganti Password</h3>
+      <input id="passLama" type="password" placeholder="Password lama">
+      <input id="passBaru" type="password" placeholder="Password baru (min. 8)">
+      <button onclick="gantiPassword()">Ubah Password</button>
+    </div>
+  </div>
+
+  <div id="pesan">Silakan login terlebih dahulu.</div>
+
+  <h2>2. Daftar Klub &amp; Sinkronisasi TheSportsDB</h2>
+  <div>
+    <input id="cariKlub" placeholder="Cari kode / nama / kota">
+    <button onclick="muatKlub()">Muat Klub</button>
+    <input id="namaSync" placeholder="Nama tim di SportsDB (mis. Persib)">
+    <button class="sekunder" onclick="syncKlub()">Sync SportsDB</button>
+    <span id="hasilSync" class="badge" style="display:none;"></span>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>No</th>
+          <th>Kode</th>
+          <th>Nama Klub</th>
+          <th>Kota</th>
+          <th>Tahun</th>
+          <th>Stadion</th>
+          <th>Aksi</th>
+        </tr>
+      </thead>
+      <tbody id="tabelKlub"></tbody>
+    </table>
+  </div>
+
+  <div id="bagianStaffKlub" class="section-box" style="display:none;">
+    <h3 id="judulFormKlub">Tambah / Ubah Klub (Admin &amp; Pengurus)</h3>
+    <input id="klub_id_edit" type="hidden">
+    <input id="kode_klub" placeholder="Kode (mis. KLB009)">
+    <input id="nama_klub" placeholder="Nama Klub">
+    <input id="kota" placeholder="Kota">
+    <input id="tahun_berdiri" type="number" placeholder="Tahun Berdiri">
+    <input id="stadion" placeholder="Stadion">
+    <button onclick="simpanKlub()">Simpan Klub</button>
+    <button type="button" onclick="resetFormKlub()">Reset</button>
+  </div>
+
+  <h2>3. Pertandingan, Usulan &amp; Cuaca</h2>
+  <div class="section-box">
+    <h3>Ajukan / Jadwalkan Pertandingan</h3>
+    <select id="m_klub_id">
+      <option value="">-- Pilih Klub --</option>
+    </select>
+    <input id="m_lawan" placeholder="Klub Lawan">
+    <input id="m_tanggal" type="datetime-local">
+    <input id="m_lokasi" placeholder="Lokasi / Stadion">
+    <select id="m_status" style="display:none;">
+      <option value="usulan">usulan</option>
+      <option value="terjadwal">terjadwal</option>
+      <option value="selesai">selesai</option>
+      <option value="ditolak">ditolak</option>
+    </select>
+    <button onclick="buatPertandingan()">Kirim</button>
+    <button onclick="muatPertandingan()">Muat Jadwal</button>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>No</th>
+          <th>Klub vs Lawan</th>
+          <th>Tanggal</th>
+          <th>Lokasi</th>
+          <th>Skor</th>
+          <th>Catatan</th>
+          <th>Status</th>
+          <th>Pembuat</th>
+          <th>Aksi</th>
+        </tr>
+      </thead>
+      <tbody id="tabelPertandingan"></tbody>
+    </table>
+  </div>
+
+  <div id="modalSkor"
+    style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.45); align-items:center; justify-content:center; z-index:999;">
+    <div style="background:#fff; padding:16px; border-radius:8px; width:340px; max-width:92vw;">
+      <h3 style="margin-top:0;">Input Skor &amp; Catatan</h3>
+      <input id="skor_match_id" type="hidden">
+      <div style="display:flex; gap:8px; margin-bottom:8px;">
+        <div style="flex:1;">
+          <label style="display:block; font-size:12px;">Skor Klub</label>
+          <input id="skor_klub_input" type="number" min="0" style="width:100%; box-sizing:border-box;">
+        </div>
+        <div style="flex:1;">
+          <label style="display:block; font-size:12px;">Skor Lawan</label>
+          <input id="skor_lawan_input" type="number" min="0" style="width:100%; box-sizing:border-box;">
+        </div>
+      </div>
+      <div style="margin-bottom:8px;">
+        <label style="display:block; font-size:12px;">Status</label>
+        <select id="skor_status_input" style="width:100%; box-sizing:border-box;">
+          <option value="selesai">selesai</option>
+          <option value="terjadwal">terjadwal</option>
+          <option value="usulan">usulan</option>
+          <option value="ditolak">ditolak</option>
+        </select>
+      </div>
+      <div style="margin-bottom:12px;">
+        <label style="display:block; font-size:12px;">Catatan</label>
+        <textarea id="skor_catatan_input" rows="2" style="width:100%; box-sizing:border-box;"
+          placeholder="Opsional"></textarea>
+      </div>
+      <div style="display:flex; gap:8px; justify-content:flex-end;">
+        <button type="button" onclick="tutupModalSkor()">Batal</button>
+        <button type="button" class="sekunder" onclick="simpanSkorPertandingan()">Simpan</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="modalEditPertandingan"
+    style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.45); align-items:center; justify-content:center; z-index:999;">
+    <div style="background:#fff; padding:16px; border-radius:8px; width:360px; max-width:92vw;">
+      <h3 style="margin-top:0;">Edit Pertandingan</h3>
+      <input id="edit_match_id" type="hidden">
+      <div style="margin-bottom:8px;">
+        <label for="edit_klub_id" style="display:block; font-size:12px;">Klub</label>
+        <select id="edit_klub_id" style="width:100%; box-sizing:border-box;">
+          <option value="">-- Pilih Klub --</option>
+        </select>
+      </div>
+      <div style="margin-bottom:8px;">
+        <label style="display:block; font-size:12px;">Klub Lawan</label>
+        <input id="edit_lawan_input" type="text" style="width:100%; box-sizing:border-box;">
+      </div>
+      <div style="margin-bottom:8px;">
+        <label style="display:block; font-size:12px;">Tanggal Main</label>
+        <input id="edit_tanggal_input" type="datetime-local" style="width:100%; box-sizing:border-box;">
+      </div>
+      <div style="margin-bottom:8px;">
+        <label style="display:block; font-size:12px;">Lokasi / Stadion</label>
+        <input id="edit_lokasi_input" type="text" style="width:100%; box-sizing:border-box;">
+      </div>
+      <div id="edit_status_wrap" style="margin-bottom:8px;">
+        <label style="display:block; font-size:12px;">Status</label>
+        <select id="edit_status_input" style="width:100%; box-sizing:border-box;">
+          <option value="usulan">usulan</option>
+          <option value="terjadwal">terjadwal</option>
+          <option value="selesai">selesai</option>
+          <option value="ditolak">ditolak</option>
+        </select>
+      </div>
+      <div style="margin-bottom:12px;">
+        <label style="display:block; font-size:12px;">Catatan</label>
+        <textarea id="edit_catatan_input" rows="2" style="width:100%; box-sizing:border-box;"
+          placeholder="Opsional"></textarea>
+      </div>
+      <div style="display:flex; gap:8px; justify-content:flex-end;">
+        <button type="button" onclick="tutupModalEditPertandingan()">Batal</button>
+        <button type="button" class="sekunder" onclick="simpanEditPertandingan()">Simpan</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="bagianAdmin" style="display:none;">
+    <h2>4. Manajemen User &amp; Role (Admin)</h2>
+    <button onclick="muatUsers()">Muat Users</button>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>No</th>
+            <th>Username</th>
+            <th>Role Saat Ini</th>
+            <th>Ubah Role</th>
+            <th>Aksi</th>
+          </tr>
+        </thead>
+        <tbody id="tabelUsers"></tbody>
+      </table>
+    </div>
+
+    <h2>5. Log API (Admin)</h2>
+    <input id="logStatus" placeholder="Filter status (mis. 401)">
+    <input id="logUsername" placeholder="Filter username">
+    <button onclick="muatLog()">Muat Log</button>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Waktu</th>
+            <th>Method</th>
+            <th>Path</th>
+            <th>Status</th>
+            <th>Durasi (ms)</th>
+            <th>IP</th>
+            <th>Username</th>
+            <th>Pesan</th>
+          </tr>
+        </thead>
+        <tbody id="tabelLog"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    const SESSION_TOKEN_KEY = 'klub_jwt_token';
+    let token = sessionStorage.getItem(SESSION_TOKEN_KEY);
+    let role = null;
+    let userId = null;
+    let dataKlub = [];
+    let dataPertandingan = [];
+
+    function baseUrl() {
+      return document.getElementById('alamat').value.replace(/\/+$/, '');
+    }
+
+    function tampilPesan(teks) {
+      document.getElementById('pesan').textContent = teks;
+    }
+
+    function esc(teks) {
+      return String(teks ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    function artiStatus(status, pesan) {
+      if (status === 0) return pesan;
+      const map = {
+        401: 'Status 401 (Belum login / token tidak sah)',
+        403: 'Status 403 (Akses ditolak / role tidak diizinkan)',
+        404: 'Status 404 (Data/endpoint tidak ditemukan)',
+        409: 'Status 409 (Konflik / data sudah ada)',
+        422: 'Status 422 (Validasi gagal)',
+        429: 'Status 429 (Terlalu banyak request)',
+        503: 'Status 503 (Layanan eksternal tidak tersedia)'
+      };
+      return (map[status] || ('Status ' + status)) + ': ' + (pesan || '');
+    }
+
+    async function kirim(method, path, data) {
+      try {
+        const headers = {'Content-Type': 'application/json'};
+        const activeToken = sessionStorage.getItem(SESSION_TOKEN_KEY) || token;
+        if (activeToken) headers['Authorization'] = 'Bearer ' + activeToken;
+
+        const res = await fetch(baseUrl() + path, {
+          method,
+          headers,
+          body: data ? JSON.stringify(data) : undefined
+        });
+        const hasil = await res.json();
+        return {status: res.status, hasil};
+      } catch {
+        return {status: 0, hasil: {pesan: 'Tidak dapat terhubung ke server.'}};
+      }
+    }
+
+    function aturTampilan() {
+      const isStaff = role === 'admin' || role === 'pengurus';
+      document.getElementById('bagianStaffKlub').style.display = isStaff ? 'block' : 'none';
+      document.getElementById('m_status').style.display = isStaff ? 'inline-block' : 'none';
+      document.getElementById('bagianAdmin').style.display = role === 'admin' ? 'block' : 'none';
+      if (isStaff && !document.getElementById('klub_id_edit').value && !document.getElementById('kode_klub').value) {
+        document.getElementById('kode_klub').value = kodeKlubBerikutnya();
+      }
+    }
+
+    function terapkanSesiUser(user, jwtToken) {
+      token = jwtToken;
+      role = user.role;
+      userId = user.id;
+      sessionStorage.setItem(SESSION_TOKEN_KEY, jwtToken);
+      document.getElementById('status').textContent = `Login sebagai ${user.username} (role: ${role})`;
+      document.getElementById('tokenTampil').textContent = 'Token (sessionStorage): ' + jwtToken;
+      aturTampilan();
+      muatKlub();
+      muatPertandingan();
+      if (role === 'admin') {
+        muatUsers();
+        muatLog();
+      }
+    }
+
+    async function login() {
+      const payload = {
+        username: document.getElementById('username').value.trim(),
+        password: document.getElementById('password').value
+      };
+      let r = await kirim('POST', '/auth/login', payload);
+      if (r.status === 404) {
+        r = await kirim('POST', '/login', payload);
+      }
+      if (r.status === 200 && r.hasil.token && r.hasil.user) {
+        terapkanSesiUser(r.hasil.user, r.hasil.token);
+        tampilPesan('Login berhasil.');
+      } else {
+        tampilPesan(artiStatus(r.status, r.hasil.pesan));
+      }
+    }
+
+    async function pulihkanSesi() {
+      const saved = sessionStorage.getItem(SESSION_TOKEN_KEY);
+      if (!saved) {
+        aturTampilan();
+        return;
+      }
+      token = saved;
+      const r = await kirim('GET', '/auth/me');
+      const u = r.hasil?.data || r.hasil?.user;
+      if (r.status === 200 && u) {
+        terapkanSesiUser(u, saved);
+        tampilPesan('Sesi dipulihkan dari sessionStorage.');
+      } else {
+        logout(true);
+      }
+    }
+
+    function logout(silent = false) {
+      token = null;
+      role = null;
+      userId = null;
+      dataKlub = [];
+      dataPertandingan = [];
+      sessionStorage.removeItem(SESSION_TOKEN_KEY);
+      tutupModalSkor();
+      tutupModalEditPertandingan();
+      document.getElementById('status').textContent = 'Belum login.';
+      document.getElementById('tokenTampil').textContent = '';
+      document.getElementById('tabelKlub').innerHTML = '';
+      document.getElementById('tabelPertandingan').innerHTML = '';
+      document.getElementById('tabelUsers').innerHTML = '';
+      document.getElementById('tabelLog').innerHTML = '';
+      isiPilihanKlubPertandingan();
+      aturTampilan();
+      if (!silent) tampilPesan('Anda sudah logout.');
+    }
+
+    async function registerUser() {
+      const r = await kirim('POST', '/auth/register', {
+        nama: document.getElementById('regNama').value.trim(),
+        username: document.getElementById('regUsername').value.trim(),
+        email: document.getElementById('regEmail').value.trim(),
+        password: document.getElementById('regPassword').value
+      });
+      tampilPesan(artiStatus(r.status, r.hasil.pesan));
+      if (r.status === 201) {
+        ['regNama', 'regUsername', 'regEmail', 'regPassword'].forEach(id => {
+          document.getElementById(id).value = '';
+        });
+      }
+    }
+
+    async function gantiPassword() {
+      const r = await kirim('PUT', '/me/password', {
+        password_lama: document.getElementById('passLama').value,
+        password_baru: document.getElementById('passBaru').value
+      });
+      tampilPesan(artiStatus(r.status, r.hasil.pesan));
+    }
+
+    function isiPilihanKlubPertandingan() {
+      const targetIds = ['m_klub_id', 'edit_klub_id'];
+      const options = ['<option value="">-- Pilih Klub --</option>'].concat(
+        dataKlub.map(k => {
+          const id = Number(k.id);
+          const label = `${esc(k.kode_klub ? k.kode_klub + ' - ' : '')}${esc(k.nama_klub)}`;
+          return `<option value="${id}">${label}</option>`;
+        })
+      );
+
+      targetIds.forEach(selectId => {
+        const select = document.getElementById(selectId);
+        if (!select) return;
+        const nilaiLama = select.value;
+        select.innerHTML = options.join('');
+        if (nilaiLama && [...select.options].some(o => o.value === nilaiLama)) {
+          select.value = nilaiLama;
+        }
+      });
+    }
+
+    function kodeKlubBerikutnya() {
+      let maxNum = 0;
+      for (const k of dataKlub) {
+        const match = String(k.kode_klub || '').match(/^KLB(\d+)$/i);
+        if (match) {
+          maxNum = Math.max(maxNum, Number(match[1]));
+        }
+      }
+      return 'KLB' + String(maxNum + 1).padStart(3, '0');
+    }
+
+    function resetFormKlub() {
+      document.getElementById('klub_id_edit').value = '';
+      ['nama_klub', 'kota', 'tahun_berdiri', 'stadion'].forEach(id => {
+        document.getElementById(id).value = '';
+      });
+      document.getElementById('kode_klub').value = kodeKlubBerikutnya();
+      document.getElementById('judulFormKlub').textContent = 'Tambah / Ubah Klub (Admin & Pengurus)';
+    }
+
+    async function muatKlub() {
+      const q = encodeURIComponent(document.getElementById('cariKlub').value.trim());
+      const r = await kirim('GET', '/klub' + (q ? `?q=${q}` : ''));
+      if (r.status !== 200) return tampilPesan(artiStatus(r.status, r.hasil.pesan));
+
+      const rawData = Array.isArray(r.hasil.data) ? r.hasil.data : [];
+      dataKlub = [...rawData].sort((a, b) =>
+        String(a.kode_klub || '').localeCompare(String(b.kode_klub || ''), 'id', {
+          numeric: true,
+          sensitivity: 'base'
+        })
+      );
+
+      const meta = r.hasil.meta || {};
+      const offset = meta.page && meta.limit ? (Number(meta.page) - 1) * Number(meta.limit) : 0;
+      const isStaff = role === 'admin' || role === 'pengurus';
+      let html = '';
+
+      dataKlub.forEach((k, i) => {
+        const no = offset + i + 1;
+        const klubId = Number(k.id);
+        const aksi = isStaff
+          ? `<button class="ubah" onclick='isiFormKlub(${JSON.stringify(k)})'>Edit</button>
+             <button class="hapus" onclick="hapusKlub(${klubId})">Hapus</button>`
+          : '-';
+        html += `<tr>
+          <td>${no}</td>
+          <td>${esc(k.kode_klub)}</td>
+          <td>${esc(k.nama_klub)}</td>
+          <td>${esc(k.kota)}</td>
+          <td>${esc(k.tahun_berdiri)}</td>
+          <td>${esc(k.stadion)}</td>
+          <td>${aksi}</td>
+        </tr>`;
+      });
+
+      document.getElementById('tabelKlub').innerHTML = html;
+      isiPilihanKlubPertandingan();
+      if (isStaff && !document.getElementById('klub_id_edit').value && !document.getElementById('kode_klub').value) {
+        document.getElementById('kode_klub').value = kodeKlubBerikutnya();
+      }
+      tampilPesan(`Memuat ${dataKlub.length} data klub.`);
+    }
+
+    function isiFormKlub(k) {
+      document.getElementById('klub_id_edit').value = k.id;
+      document.getElementById('kode_klub').value = k.kode_klub;
+      document.getElementById('nama_klub').value = k.nama_klub;
+      document.getElementById('kota').value = k.kota;
+      document.getElementById('tahun_berdiri').value = k.tahun_berdiri;
+      document.getElementById('stadion').value = k.stadion;
+      document.getElementById('judulFormKlub').textContent = `Ubah Klub (${esc(k.kode_klub || k.nama_klub)})`;
+    }
+
+    async function simpanKlub() {
+      const idEdit = document.getElementById('klub_id_edit').value;
+      const payload = {
+        kode_klub: document.getElementById('kode_klub').value.trim(),
+        nama_klub: document.getElementById('nama_klub').value.trim(),
+        kota: document.getElementById('kota').value.trim(),
+        tahun_berdiri: Number(document.getElementById('tahun_berdiri').value),
+        stadion: document.getElementById('stadion').value.trim()
+      };
+      const r = idEdit
+        ? await kirim('PUT', '/klub/' + Number(idEdit), payload)
+        : await kirim('POST', '/klub', payload);
+
+      tampilPesan(artiStatus(r.status, r.hasil.pesan));
+      if (r.status === 200 || r.status === 201) {
+        resetFormKlub();
+        muatKlub();
+      }
+    }
+
+    async function hapusKlub(id) {
+      if (!confirm('Hapus data klub ini?')) return;
+      const r = await kirim('DELETE', '/klub/' + id);
+      tampilPesan(artiStatus(r.status, r.hasil.pesan));
+      if (r.status === 200) muatKlub();
+    }
+
+    async function syncKlub() {
+      const nama = encodeURIComponent(document.getElementById('namaSync').value.trim());
+      if (!nama) return tampilPesan('Isi nama tim untuk sinkronisasi TheSportsDB.');
+      const r = await kirim('GET', `/klub/sync?nama=${nama}`);
+      if (r.status !== 200) return tampilPesan(artiStatus(r.status, r.hasil.pesan));
+
+      const badge = document.getElementById('hasilSync');
+      badge.style.display = 'inline-block';
+      const tim = r.hasil.data;
+      if (!tim) {
+        badge.textContent = `Sumber: ${r.hasil.sumber} | Tim tidak ditemukan`;
+        return tampilPesan('Sinkronisasi TheSportsDB selesai.');
+      }
+
+      const tahun = tim.intFormedYear || '-';
+      badge.textContent = `Sumber: ${r.hasil.sumber} | ${tim.strTeam} (${tahun}) - ${tim.strStadium || '-'}`;
+
+      if (role === 'admin' || role === 'pengurus') {
+        document.getElementById('nama_klub').value = tim.strTeam || '';
+        document.getElementById('tahun_berdiri').value = tim.intFormedYear || '';
+        document.getElementById('stadion').value = tim.strStadium || '';
+        if (tim.strLocation) {
+          document.getElementById('kota').value = tim.strLocation.split(',')[0].trim();
+        }
+      }
+
+      tampilPesan('Sinkronisasi TheSportsDB selesai.');
+    }
+
+    function badgeStatus(status) {
+      const s = String(status || '').toLowerCase();
+      const cls = ['usulan', 'terjadwal', 'selesai', 'ditolak'].includes(s) ? `status-${s}` : '';
+      return `<span class="badge ${cls}">${esc(s || '-')}</span>`;
+    }
+
+    async function muatPertandingan() {
+      const r = await kirim('GET', '/pertandingan');
+      if (r.status !== 200) return tampilPesan(artiStatus(r.status, r.hasil.pesan));
+
+      dataPertandingan = Array.isArray(r.hasil.data) ? r.hasil.data : [];
+      const meta = r.hasil.meta || {};
+      const offset = meta.page && meta.limit ? (Number(meta.page) - 1) * Number(meta.limit) : 0;
+      const isStaff = role === 'admin' || role === 'pengurus';
+      const currentUserId = Number(userId || 0);
+      let html = '';
+
+      dataPertandingan.forEach((p, i) => {
+        const no = offset + i + 1;
+        const matchId = Number(p.id);
+        const status = String(p.status || '').toLowerCase();
+        const isOwner = currentUserId > 0 && Number(p.created_by) === currentUserId;
+        const bolehUbah = isStaff || (isOwner && status === 'usulan');
+        const isFinal = status === 'selesai' || status === 'ditolak';
+
+        const hasSkor =
+          p.skor_klub !== null &&
+          p.skor_klub !== undefined &&
+          p.skor_lawan !== null &&
+          p.skor_lawan !== undefined;
+        const skor = hasSkor ? `${p.skor_klub} - ${p.skor_lawan}` : '-';
+        const catatan = p.catatan ? esc(p.catatan) : '-';
+        const namaKlub = p.nama_klub || `Klub #${Number(p.klub_id || 0)}`;
+        const pembuat = p.dibuat_oleh || `User #${Number(p.created_by || 0)}`;
+
+        const aksiList = [`<button class="ubah" onclick="cekCuaca(${matchId})">Cuaca</button>`];
+
+        if (!isFinal) {
+          if (bolehUbah) {
+            aksiList.push(
+              `<button class="ubah" onclick="bukaModalEditPertandingan(${matchId})">Edit</button>`
+            );
+          }
+          if (isStaff && status === 'usulan') {
+            aksiList.push(
+              `<button class="sekunder" onclick="setujuiPertandingan(${matchId})">Jadwalkan</button>`,
+              `<button class="ubah" onclick="tolakPertandingan(${matchId})">Tolak</button>`
+            );
+          }
+          if (isStaff && status === 'terjadwal') {
+            aksiList.push(
+              `<button class="sekunder" onclick="bukaModalSkor(${matchId})">Skor</button>`,
+              `<button class="ubah" onclick="tolakPertandingan(${matchId})">Tolak</button>`
+            );
+          }
+          if (bolehUbah) {
+            aksiList.push(
+              `<button class="hapus" onclick="hapusPertandingan(${matchId})">Hapus</button>`
+            );
+          }
+        }
+
+        html += `<tr>
+          <td>${no}</td>
+          <td>${esc(namaKlub)} vs ${esc(p.lawan)}</td>
+          <td>${esc(p.tanggal_main)}</td>
+          <td>${esc(p.lokasi)}</td>
+          <td>${esc(skor)}</td>
+          <td>${catatan}</td>
+          <td>${badgeStatus(status)}</td>
+          <td>${esc(pembuat)}</td>
+          <td>${aksiList.join(' ')}</td>
+        </tr>`;
+      });
+
+      document.getElementById('tabelPertandingan').innerHTML = html;
+      tampilPesan(`Memuat ${dataPertandingan.length} data pertandingan.`);
+    }
+
+    function toDatetimeLocal(sqlDate) {
+      if (!sqlDate) return '';
+      return String(sqlDate).trim().replace(' ', 'T').slice(0, 16);
+    }
+
+    async function bukaModalEditPertandingan(id) {
+      if (!dataKlub.length) {
+        await muatKlub();
+      }
+      const p = dataPertandingan.find(item => Number(item.id) === Number(id));
+      if (!p) return;
+
+      isiPilihanKlubPertandingan();
+
+      const isStaff = role === 'admin' || role === 'pengurus';
+      document.getElementById('edit_match_id').value = p.id;
+      document.getElementById('edit_klub_id').value = String(Number(p.klub_id || ''));
+      document.getElementById('edit_lawan_input').value = p.lawan || '';
+      document.getElementById('edit_tanggal_input').value = toDatetimeLocal(p.tanggal_main);
+      document.getElementById('edit_lokasi_input').value = p.lokasi || '';
+      document.getElementById('edit_status_input').value = p.status || 'usulan';
+      document.getElementById('edit_status_wrap').style.display = isStaff ? 'block' : 'none';
+      document.getElementById('edit_catatan_input').value = p.catatan ?? '';
+      document.getElementById('modalEditPertandingan').style.display = 'flex';
+    }
+
+    function tutupModalEditPertandingan() {
+      document.getElementById('modalEditPertandingan').style.display = 'none';
+    }
+
+    async function simpanEditPertandingan() {
+      const id = Number(document.getElementById('edit_match_id').value);
+      const klubId = Number(document.getElementById('edit_klub_id').value);
+      const lawan = document.getElementById('edit_lawan_input').value.trim();
+      const tglRaw = document.getElementById('edit_tanggal_input').value;
+      const lokasi = document.getElementById('edit_lokasi_input').value.trim();
+      const catatanRaw = document.getElementById('edit_catatan_input').value.trim();
+      const isStaff = role === 'admin' || role === 'pengurus';
+
+      if (!klubId || !lawan || !tglRaw || !lokasi) {
+        return tampilPesan('Klub, lawan, tanggal main, dan lokasi wajib diisi.');
+      }
+
+      const payload = {
+        klub_id: klubId,
+        lawan,
+        tanggal_main: tglRaw.replace('T', ' ') + ':00',
+        lokasi,
+        catatan: catatanRaw === '' ? null : catatanRaw
+      };
+      if (isStaff) {
+        payload.status = document.getElementById('edit_status_input').value;
+      }
+
+      const r = await kirim('PATCH', `/pertandingan/${id}`, payload);
+      tampilPesan(artiStatus(r.status, r.hasil.pesan));
+      if (r.status === 200) {
+        tutupModalEditPertandingan();
+        muatPertandingan();
+      }
+    }
+
+    async function setujuiPertandingan(id) {
+      const r = await kirim('PATCH', `/pertandingan/${id}`, {status: 'terjadwal'});
+      tampilPesan(artiStatus(r.status, r.hasil.pesan));
+      if (r.status === 200) muatPertandingan();
+    }
+
+    async function tolakPertandingan(id) {
+      if (!confirm('Tolak usulan/pertandingan ini?')) return;
+      const r = await kirim('PATCH', `/pertandingan/${id}`, {status: 'ditolak'});
+      tampilPesan(artiStatus(r.status, r.hasil.pesan));
+      if (r.status === 200) muatPertandingan();
+    }
+
+    async function hapusPertandingan(id) {
+      if (!confirm('Hapus data pertandingan ini?')) return;
+      const r = await kirim('DELETE', `/pertandingan/${id}`);
+      tampilPesan(artiStatus(r.status, r.hasil.pesan));
+      if (r.status === 200) muatPertandingan();
+    }
+
+    function namaKotaSingkat(lokasi, fallback = 'Semarang') {
+        const teks = String(lokasi || '').trim();
+        if (!teks) return fallback;
+        const bagian = teks.split(',').map(s => s.trim()).filter(Boolean);
+        return bagian.length > 1 ? bagian[bagian.length - 1] : teks;
+    }
+
+      async function cekCuaca(matchId) {
+        const r = await kirim('GET', `/pertandingan/${matchId}/cuaca`);
+        if (r.status !== 200) {
+          return tampilPesan(artiStatus(r.status, r.hasil?.pesan || 'Gagal memuat cuaca'));
+        }
+
+        const d = r.hasil?.data || {};
+        const sumber = r.hasil?.meta_api?.mode_data || r.hasil?.sumber || 'live';
+        const labelSumber = r.hasil?.stale ? 'cache lama' : sumber;
+        const kota = namaKotaSingkat(d.lokasi);
+
+        const bagian = [
+          d.kondisi || 'Tidak diketahui',
+          d.suhu_c !== null && d.suhu_c !== undefined ? `${d.suhu_c}°C` : null,
+          d.kecepatan_angin !== null && d.kecepatan_angin !== undefined ? `angin ${d.kecepatan_angin} km/j` : null,
+          d.curah_hujan_mm !== null && d.curah_hujan_mm !== undefined ? `hujan ${d.curah_hujan_mm} mm` : null,
+        ].filter(Boolean);
+
+        const rekomendasi = d.rekomendasi ? ` — ${d.rekomendasi}` : '';
+
+        tampilPesan(
+          `Cuaca pertandingan ${kota} (${labelSumber}): ${bagian.join(' • ')}${rekomendasi}`
+        );
+      }
+
+    function bukaModalSkor(id) {
+      const p = dataPertandingan.find(item => Number(item.id) === Number(id));
+      if (!p) return;
+
+      document.getElementById('skor_match_id').value = p.id;
+      document.getElementById('skor_klub_input').value = p.skor_klub ?? 0;
+      document.getElementById('skor_lawan_input').value = p.skor_lawan ?? 0;
+      document.getElementById('skor_status_input').value = p.status === 'usulan' ? 'terjadwal' : (p.status || 'selesai');
+      document.getElementById('skor_catatan_input').value = p.catatan ?? '';
+      document.getElementById('modalSkor').style.display = 'flex';
+    }
+
+    function tutupModalSkor() {
+      document.getElementById('modalSkor').style.display = 'none';
+    }
+
+    async function simpanSkorPertandingan() {
+      const id = Number(document.getElementById('skor_match_id').value);
+      const skorKlub = Number(document.getElementById('skor_klub_input').value);
+      const skorLawan = Number(document.getElementById('skor_lawan_input').value);
+      const statusBaru = document.getElementById('skor_status_input').value;
+      const catatanRaw = document.getElementById('skor_catatan_input').value.trim();
+
+      if (!Number.isInteger(skorKlub) || skorKlub < 0 || !Number.isInteger(skorLawan) || skorLawan < 0) {
+        return tampilPesan('Skor harus berupa angka bulat >= 0.');
+      }
+
+      const r = await kirim('PATCH', `/pertandingan/${id}`, {
+        skor_klub: skorKlub,
+        skor_lawan: skorLawan,
+        status: statusBaru,
+        catatan: catatanRaw === '' ? null : catatanRaw
+      });
+
+      tampilPesan(artiStatus(r.status, r.hasil.pesan));
+      if (r.status === 200) {
+        tutupModalSkor();
+        muatPertandingan();
+      }
+    }
+
+    async function buatPertandingan() {
+      if (!dataKlub.length) {
+        await muatKlub();
+      }
+
+      const tglRaw = document.getElementById('m_tanggal').value;
+      const tglSql = tglRaw ? tglRaw.replace('T', ' ') + ':00' : '';
+      const klubId = Number(document.getElementById('m_klub_id').value);
+      const lawan = document.getElementById('m_lawan').value.trim();
+      const lokasi = document.getElementById('m_lokasi').value.trim();
+
+      if (!klubId || !lawan || !tglSql || !lokasi) {
+        return tampilPesan('Pilih klub, lalu isi lawan, tanggal main, dan lokasi.');
+      }
+
+      const payload = {
+        klub_id: klubId,
+        lawan,
+        tanggal_main: tglSql,
+        lokasi
+      };
+      if (role === 'admin' || role === 'pengurus') {
+        payload.status = document.getElementById('m_status').value;
+      }
+
+      const r = await kirim('POST', '/pertandingan', payload);
+      tampilPesan(artiStatus(r.status, r.hasil.pesan));
+      if (r.status === 201) {
+        ['m_klub_id', 'm_lawan', 'm_tanggal', 'm_lokasi'].forEach(id => {
+          document.getElementById(id).value = '';
+        });
+        muatPertandingan();
+      }
+    }
+
+    async function muatUsers() {
+        const r = await kirim('GET', '/users');
+        if (r.status !== 200) return tampilPesan(artiStatus(r.status, r.hasil.pesan));
+        const list = Array.isArray(r.hasil.data) ? r.hasil.data : [];
+        let html = '';
+        list.forEach((u, i) => {
+          const uid = Number(u.id);
+          const isSelf = Number(userId) === uid;
+          const aksiHapus = isSelf
+            ? '<span class="badge">Akun aktif</span>'
+            : `<button class="hapus" onclick="hapusUser(${uid}, '${esc(u.username)}')">Hapus</button>`;
+
+          html += `<tr>
+            <td>${i + 1}</td>
+            <td>${esc(u.username)}</td>
+            <td>${esc(u.role)}</td>
+            <td>
+              <select id="role_${uid}">
+                <option value="anggota" ${u.role === 'anggota' ? 'selected' : ''}>anggota</option>
+                <option value="pengurus" ${u.role === 'pengurus' ? 'selected' : ''}>pengurus</option>
+                <option value="admin" ${u.role === 'admin' ? 'selected' : ''}>admin</option>
+              </select>
+              <button class="ubah" onclick="ubahRoleUser(${uid})">Simpan</button>
+            </td>
+            <td>${aksiHapus}</td>
+          </tr>`;
+        });
+        document.getElementById('tabelUsers').innerHTML = html;
+    }
+
+    async function hapusUser(id, username) {
+        if (!confirm(`Hapus user "${username}" (ID: ${id})?`)) return;
+        const r = await kirim('DELETE', `/users/${id}`);
+        tampilPesan(artiStatus(r.status, r.hasil?.pesan));
+        if (r.status === 200) {
+          muatUsers();
+        }
+    }
+
+    async function ubahRoleUser(uid) {
+      const roleBaru = document.getElementById(`role_${uid}`).value;
+      const r = await kirim('PATCH', `/users/${uid}/role`, {role: roleBaru});
+      tampilPesan(artiStatus(r.status, r.hasil.pesan));
+      if (r.status === 200) muatUsers();
+    }
+
+    async function muatLog() {
+      const params = new URLSearchParams();
+      const status = document.getElementById('logStatus').value.trim();
+      const uname = document.getElementById('logUsername').value.trim();
+      if (status) params.set('status', status);
+      if (uname) params.set('username', uname);
+
+      const r = await kirim('GET', '/log' + (params.toString() ? `?${params.toString()}` : ''));
+      if (r.status !== 200) return tampilPesan(artiStatus(r.status, r.hasil.pesan));
+      const rows = Array.isArray(r.hasil.data) ? r.hasil.data : [];
+      let html = '';
+      rows.forEach(row => {
+        html += `<tr>
+          <td>${esc(row.waktu)}</td>
+          <td>${esc(row.method)}</td>
+          <td>${esc(row.path)}</td>
+          <td>${esc(row.status)}</td>
+          <td>${esc(row.duration_ms ?? '-')}</td>
+          <td>${esc(row.ip)}</td>
+          <td>${esc(row.username || '-')}</td>
+          <td>${esc(row.pesan || '-')}</td>
+        </tr>`;
+      });
+      document.getElementById('tabelLog').innerHTML = html;
+    }
+
+    pulihkanSesi();
+  </script>
+</body>
+
+</html>

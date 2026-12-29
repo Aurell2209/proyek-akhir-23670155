@@ -1,0 +1,683 @@
+openapi: 3.0.3
+info:
+  title: API Klub Sepak Bola
+  version: 1.0.0
+  description: >
+    REST API manajemen klub sepak bola, jadwal/usulan pertandingan, RBAC,
+    logging API, dan integrasi cuaca pertandingan (Open-Meteo dengan cache TTL 15 menit).
+servers:
+  - url: http://localhost/tws/proyek-akhir-23670155/server
+    description: Apache / Laragon
+  - url: http://localhost:8000
+    description: PHP built-in server / lokal
+
+tags:
+  - name: Auth
+    description: Registrasi, login JWT, ganti password, dan profil pengguna
+  - name: Users
+    description: Manajemen pengguna & role (admin)
+  - name: Klub
+    description: CRUD klub dan sinkronisasi data eksternal
+  - name: Pertandingan
+    description: CRUD pertandingan, kepemilikan data, skor, dan cuaca laga
+  - name: Logs
+    description: Audit log API & panggilan pihak ketiga (admin)
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  parameters:
+    PageParam:
+      name: page
+      in: query
+      schema:
+        type: integer
+        minimum: 1
+        default: 1
+    LimitParam:
+      name: limit
+      in: query
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 10
+    QueryParam:
+      name: q
+      in: query
+      schema:
+        type: string
+        example: semarang
+    SortParam:
+      name: sort
+      in: query
+      schema:
+        type: string
+        example: -tanggal_main
+    IdParam:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: integer
+        minimum: 1
+
+  schemas:
+    ErrorResponse:
+      type: object
+      properties:
+        status:
+          type: string
+          example: error
+        pesan:
+          type: string
+          example: Akses ditolak
+    PaginationMeta:
+      type: object
+      properties:
+        page:
+          type: integer
+          example: 1
+        limit:
+          type: integer
+          example: 10
+        total:
+          type: integer
+          example: 25
+        total_pages:
+          type: integer
+          example: 3
+    RegisterRequest:
+      type: object
+      required: [nama, username, email, password]
+      properties:
+        nama:
+          type: string
+          example: Aurellia Callista Dewi
+        username:
+          type: string
+          pattern: '^[a-zA-Z0-9]{4,30}$'
+          example: liyaa22
+        email:
+          type: string
+          format: email
+          example: liyaa@example.com
+        password:
+          type: string
+          minLength: 8
+          example: Rahasia123!
+    LoginRequest:
+      type: object
+      required: [username, password]
+      properties:
+        username:
+          type: string
+          example: liyaa22
+        password:
+          type: string
+          example: Rahasia123!
+    ChangePasswordRequest:
+      type: object
+      required: [password_lama, password_baru]
+      properties:
+        password_lama:
+          type: string
+          example: Rahasia123!
+        password_baru:
+          type: string
+          minLength: 8
+          example: RahasiaBaru123!
+    KlubRequest:
+      type: object
+      required: [kode_klub, nama_klub, kota, stadion]
+      properties:
+        kode_klub:
+          type: string
+          example: PSIS01
+        nama_klub:
+          type: string
+          example: PSIS Semarang
+        kota:
+          type: string
+          example: Semarang
+        tahun_berdiri:
+          type: integer
+          example: 1932
+        stadion:
+          type: string
+          example: Stadion Jatidiri
+    PertandinganRequest:
+      type: object
+      required: [klub_id, lawan, tanggal_main, lokasi]
+      properties:
+        klub_id:
+          type: integer
+          example: 1
+        lawan:
+          type: string
+          example: Persija
+        tanggal_main:
+          type: string
+          example: "2026-12-30 19:00:00"
+        lokasi:
+          type: string
+          example: Stadion Jatidiri, Semarang
+        latitude:
+          type: number
+          format: double
+          nullable: true
+          example: -7.0156
+        longitude:
+          type: number
+          format: double
+          nullable: true
+          example: 110.4265
+        catatan:
+          type: string
+          example: Laga uji coba
+    PertandinganUpdateRequest:
+      type: object
+      properties:
+        lawan:
+          type: string
+          example: Persija
+        tanggal_main:
+          type: string
+          example: "2026-12-30 19:00:00"
+        lokasi:
+          type: string
+          example: Stadion Jatidiri, Semarang
+        latitude:
+          type: number
+          format: double
+          nullable: true
+          example: -7.0156
+        longitude:
+          type: number
+          format: double
+          nullable: true
+          example: 110.4265
+        status:
+          type: string
+          enum: [usulan, terjadwal, ditolak, selesai]
+          example: terjadwal
+        skor_klub:
+          type: integer
+          minimum: 0
+          example: 2
+        skor_lawan:
+          type: integer
+          minimum: 0
+          example: 1
+        catatan:
+          type: string
+          example: Skor akhir resmi
+    RoleUpdateRequest:
+      type: object
+      required: [role]
+      properties:
+        role:
+          type: string
+          enum: [admin, pengurus, anggota]
+          example: pengurus
+
+  responses:
+    BadRequest:
+      description: Format request tidak valid
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            status: error
+            pesan: Kirim data dalam format JSON
+    Unauthorized:
+      description: Token tidak ada, rusak, atau kedaluwarsa
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            status: error
+            pesan: Token tidak ada, tidak valid, atau sudah kedaluwarsa
+    Forbidden:
+      description: Tidak memiliki izin (RBAC / ownership)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            status: error
+            pesan: Anda tidak memiliki izin untuk melakukan tindakan ini
+    NotFound:
+      description: Data tidak ditemukan
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            status: error
+            pesan: Data tidak ditemukan
+    Conflict:
+      description: Duplikat data atau konflik relasi FK
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            status: error
+            pesan: Username atau email sudah terdaftar
+    Unprocessable:
+      description: Validasi input gagal
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            status: error
+            pesan: Password minimal 8 karakter
+    TooManyRequests:
+      description: Terlalu banyak request (rate limit)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            status: error
+            pesan: Terlalu banyak percobaan login. Coba lagi nanti.
+    ServiceUnavailable:
+      description: Layanan pihak ketiga gagal dan cache tidak tersedia
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            status: error
+            pesan: Layanan cuaca eksternal sedang tidak tersedia
+
+paths:
+  /:
+    get:
+      tags: [Auth]
+      summary: Cek status API
+      responses:
+        '200':
+          description: API aktif
+          content:
+            application/json:
+              example:
+                status: sukses
+                pesan: API Klub Sepak Bola aktif
+
+  /auth/register:
+    post:
+      tags: [Auth]
+      summary: Registrasi akun baru (role otomatis anggota)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterRequest'
+      responses:
+        '201':
+          description: Registrasi berhasil (tanpa password)
+          content:
+            application/json:
+              example:
+                status: sukses
+                pesan: Registrasi berhasil
+                data:
+                  id: 10
+                  nama: Aurellia Callista Dewi
+                  username: liyaa22
+                  email: liyaa@example.com
+                  role: anggota
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+
+  /auth/login:
+    post:
+      tags: [Auth]
+      summary: Login dan terbitkan JWT (exp <= 1 jam)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: Login berhasil
+          content:
+            application/json:
+              example:
+                status: sukses
+                pesan: Login berhasil
+                token: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+                user:
+                  id: 1
+                  nama: Administrator
+                  username: admin
+                  email: admin@example.com
+                  role: admin
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /auth/me:
+    get:
+      tags: [Auth]
+      summary: Profil pengguna aktif dari JWT
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Profil aktif
+          content:
+            application/json:
+              example:
+                status: sukses
+                data:
+                  id: 1
+                  nama: Administrator
+                  username: admin
+                  email: admin@example.com
+                  role: admin
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /me/password:
+    put:
+      tags: [Auth]
+      summary: Ganti password akun aktif
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChangePasswordRequest'
+      responses:
+        '200':
+          description: Password berhasil diperbarui
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+
+  /users:
+    get:
+      tags: [Users]
+      summary: Daftar pengguna (admin)
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Daftar user
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /users/{id}:
+    delete:
+      tags: [Users]
+      summary: Hapus pengguna (admin)
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/IdParam'
+      responses:
+        '200': { description: Pengguna berhasil dihapus }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+
+  /users/{id}/role:
+    patch:
+      tags: [Users]
+      summary: Ubah role pengguna (admin)
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/IdParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RoleUpdateRequest'
+      responses:
+        '200':
+          description: Role diperbarui
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+
+  /klub:
+    get:
+      tags: [Klub]
+      summary: Daftar klub dengan paginasi, pencarian, dan sorting
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/PageParam'
+        - $ref: '#/components/parameters/LimitParam'
+        - $ref: '#/components/parameters/QueryParam'
+        - $ref: '#/components/parameters/SortParam'
+      responses:
+        '200':
+          description: Daftar klub
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+    post:
+      tags: [Klub]
+      summary: Tambah klub (admin/pengurus)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/KlubRequest'
+      responses:
+        '201':
+          description: Klub dibuat
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+
+  /klub/{id}:
+    get:
+      tags: [Klub]
+      summary: Detail klub
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/IdParam'
+      responses:
+        '200': { description: Detail klub }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      tags: [Klub]
+      summary: Perbarui klub (admin/pengurus)
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/IdParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/KlubRequest'
+      responses:
+        '200': { description: Klub diperbarui }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    delete:
+      tags: [Klub]
+      summary: Hapus klub (admin/pengurus)
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/IdParam'
+      responses:
+        '200': { description: Klub dihapus }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /pertandingan:
+    get:
+      tags: [Pertandingan]
+      summary: Daftar pertandingan & usulan (semua role terautentikasi)
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/PageParam'
+        - $ref: '#/components/parameters/LimitParam'
+        - $ref: '#/components/parameters/QueryParam'
+        - $ref: '#/components/parameters/SortParam'
+      responses:
+        '200': { description: Daftar pertandingan }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    post:
+      tags: [Pertandingan]
+      summary: Buat jadwal/usulan pertandingan
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PertandinganRequest'
+      responses:
+        '201': { description: Pertandingan dibuat }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+
+  /pertandingan/{id}:
+    get:
+      tags: [Pertandingan]
+      summary: Detail pertandingan
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/IdParam'
+      responses:
+        '200': { description: Detail pertandingan }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      tags: [Pertandingan]
+      summary: Perbarui penuh data / skor pertandingan
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/IdParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PertandinganUpdateRequest'
+      responses:
+        '200': { description: Pertandingan diperbarui }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+    patch:
+      tags: [Pertandingan]
+      summary: Edit / jadwalkan / tolak / input skor pertandingan
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/IdParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PertandinganUpdateRequest'
+      responses:
+        '200': { description: Pertandingan diperbarui }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+    delete:
+      tags: [Pertandingan]
+      summary: Hapus pertandingan
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/IdParam'
+      responses:
+        '200': { description: Pertandingan dihapus }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /pertandingan/{id}/cuaca:
+    get:
+      tags: [Pertandingan]
+      summary: Prakiraan cuaca olahan (Open-Meteo) untuk lokasi laga
+      description: Dapat diakses oleh seluruh role terautentikasi (termasuk anggota untuk pertandingan buatan admin/pengurus).
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/IdParam'
+      responses:
+        '200':
+          description: Cuaca berhasil diproses
+          content:
+            application/json:
+              example:
+                status: sukses
+                data:
+                  pertandingan_id: 1
+                  lokasi: Stadion Jatidiri, Semarang
+                  suhu_c: 27.4
+                  kecepatan_angin: 11.2
+                  curah_hujan_mm: 0.4
+                  kondisi: Berawan / Sebagian berawan
+                  layak_bertanding: true
+                  rekomendasi: Kondisi cukup kondusif untuk laga
+                meta_api:
+                  penyedia: Open-Meteo
+                  mode_data: live
+                  cache_ttl_detik: 900
+        '404': { $ref: '#/components/responses/NotFound' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+
+  /logs:
+    get:
+      tags: [Logs]
+      summary: Daftar log API & panggilan pihak ketiga (admin)
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/PageParam'
+        - $ref: '#/components/parameters/LimitParam'
+        - name: status
+          in: query
+          schema:
+            type: integer
+            example: 401
+        - name: username
+          in: query
+          schema:
+            type: string
+            example: admin
+      responses:
+        '200': { description: Daftar log }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }

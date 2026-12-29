@@ -1,0 +1,1255 @@
+{
+  "info": {
+    "_postman_id": "e59ca835-19ac-4fc9-985b-ca5adfae9ade",
+    "name": "Klub_SepakBola",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "44844127",
+    "_collection_link": "https://go.postman.co/collection/44844127-e59ca835-19ac-4fc9-985b-ca5adfae9ade?source=collection_link"
+  },
+  "item": [
+    {
+      "name": "1. Autentikasi",
+      "item": [
+        {
+          "name": "Admin",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"username\": \"admin\",\r\n  \"password\": \"admin123\"\r\n}   ",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://localhost/tws/proyek-akhir-23670155/server/auth/login",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "tws",
+                "proyek-akhir-23670155",
+                "server",
+                "auth",
+                "login"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Anggota",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"username\": \"aurell\",\r\n  \"password\": \"aurell123\"\r\n}   \r\n",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://localhost/tws/proyek-akhir-23670155/server/auth/login",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "tws",
+                "proyek-akhir-23670155",
+                "server",
+                "auth",
+                "login"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Pengurus",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"username\": \"pengurus\",\r\n  \"password\": \"pengurus123\"\r\n}  \r\n",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://localhost/tws/proyek-akhir-23670155/server/auth/login",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "tws",
+                "proyek-akhir-23670155",
+                "server",
+                "auth",
+                "login"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "PUT /me/password",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{json_web_token_16cc}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PUT",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"password_lama\": \"aurellia123\",\r\n  \"password_baru\": \"aurell123\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://localhost/tws/proyek-akhir-23670155/server/me/password",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "tws",
+                "proyek-akhir-23670155",
+                "server",
+                "me",
+                "password"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "POST /auth/register",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"nama\": \"Callista\",\r\n  \"username\": \"callistaltest01\",\r\n  \"email\": \"callistatest01@example.com\",\r\n  \"password\": \"callista123!\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://localhost/tws/proyek-akhir-23670155/server/auth/register",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "tws",
+                "proyek-akhir-23670155",
+                "server",
+                "auth",
+                "register"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "2. Daftar Klub & Sinkronisasi TheSportsDB",
+      "item": [
+        {
+          "name": "GET /klub",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{json_web_token_048u}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://localhost/tws/proyek-akhir-23670155/server/klub",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "tws",
+                "proyek-akhir-23670155",
+                "server",
+                "klub"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET /klub?q=...",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{json_web_token_0rl7}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost/tws/proyek-akhir-23670155/server/klub?q=Persib",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "tws",
+                "proyek-akhir-23670155",
+                "server",
+                "klub"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "Persib"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET /klub/sync?nama=...",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{json_web_token_0rl7}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost/tws/proyek-akhir-23670155/server/klub/sync?nama=Persib",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "tws",
+                "proyek-akhir-23670155",
+                "server",
+                "klub",
+                "sync"
+              ],
+              "query": [
+                {
+                  "key": "nama",
+                  "value": "Persib"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "POST /klub",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{json_web_token_0rl7}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"kode_klub\": \"KLB009\",\r\n  \"nama_klub\": \"Argentina\",\r\n  \"kota\": \"Argentina\",\r\n  \"tahun_berdiri\": 1893,\r\n  \"stadion\": \"Estadio Mâs Monumental\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://localhost/tws/proyek-akhir-23670155/server/klub",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "tws",
+                "proyek-akhir-23670155",
+                "server",
+                "klub"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "PUT /klub/{id}",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{json_web_token_0rl7}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PUT",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"kode_klub\": \"KLB099\",\r\n  \"nama_klub\": \"PSIS Semarang Update\",\r\n  \"kota\": \"Semarang\",\r\n  \"tahun_berdiri\": 1932,\r\n  \"stadion\": \"Stadion Jatidiri\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://localhost/tws/proyek-akhir-23670155/server/klub/11",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "tws",
+                "proyek-akhir-23670155",
+                "server",
+                "klub",
+                "11"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "DELETE /klub/{id}",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{json_web_token_0rl7}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "DELETE",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://localhost/tws/proyek-akhir-23670155/server/klub/11",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "tws",
+                "proyek-akhir-23670155",
+                "server",
+                "klub",
+                "11"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "3. Pertandingan, Usulan & Cuaca",
+      "item": [
+        {
+          "name": "GET /pertandingan",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{json_web_token_10jm}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost/tws/proyek-akhir-23670155/server/pertandingan?page=1&limit=10&sort=-tanggal_main",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "tws",
+                "proyek-akhir-23670155",
+                "server",
+                "pertandingan"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "10"
+                },
+                {
+                  "key": "sort",
+                  "value": "-tanggal_main"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET /pertandingan/{id}",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{json_web_token_10jm}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost/tws/proyek-akhir-23670155/server/pertandingan/2",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "tws",
+                "proyek-akhir-23670155",
+                "server",
+                "pertandingan",
+                "2"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "POST /pertandingan",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{json_web_token_10jm}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"klub_id\": 1,\r\n  \"lawan\": \"Tim Uji Postman\",\r\n  \"tanggal_main\": \"2026-12-30 15:30:00\",\r\n  \"lokasi\": \"Stadion Jatidiri, Semarang\",\r\n  \"latitude\": -6.9932,\r\n  \"longitude\": 110.4203,\r\n  \"catatan\": \"Data uji Postman\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://localhost/tws/proyek-akhir-23670155/server/pertandingan",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "tws",
+                "proyek-akhir-23670155",
+                "server",
+                "pertandingan"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "PUT /pertandingan/{id}",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{json_web_token_10jm}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PUT",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"lawan\": \"Tim Uji Postman Rev\",\r\n  \"tanggal_main\": \"2026-12-31 16:00:00\",\r\n  \"lokasi\": \"Jakarta\",\r\n  \"catatan\": \"Revisi jadwal uji\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://localhost/tws/proyek-akhir-23670155/server/pertandingan/5",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "tws",
+                "proyek-akhir-23670155",
+                "server",
+                "pertandingan",
+                "5"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "PATCH /pertandingan/{id}",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{json_web_token_10jm}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PATCH",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"status\": \"terjadwal\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://localhost/tws/proyek-akhir-23670155/server/pertandingan/5",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "tws",
+                "proyek-akhir-23670155",
+                "server",
+                "pertandingan",
+                "5"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "PUT /pertandingan/{id}",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{json_web_token_10jm}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PUT",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"status\": \"selesai\",\r\n  \"skor_klub\": 2,\r\n  \"skor_lawan\": 1,\r\n  \"catatan\": \"Skor akhir uji Postman\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://localhost/tws/proyek-akhir-23670155/server/pertandingan/5",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "tws",
+                "proyek-akhir-23670155",
+                "server",
+                "pertandingan",
+                "5"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "PATCH /pertandingan/{id}",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{json_web_token_10jm}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PATCH",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"status\": \"ditolak\",\r\n  \"catatan\": \"Bentrok jadwal uji\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://localhost/tws/proyek-akhir-23670155/server/pertandingan/5",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "tws",
+                "proyek-akhir-23670155",
+                "server",
+                "pertandingan",
+                "5"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "DELETE /pertandingan/{id}",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{json_web_token_10jm}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "http://localhost/tws/proyek-akhir-23670155/server/pertandingan/5",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "tws",
+                "proyek-akhir-23670155",
+                "server",
+                "pertandingan",
+                "5"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET /pertandingan/{id}/cuaca",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{json_web_token_10jm}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost/tws/proyek-akhir-23670155/server/pertandingan/4/cuaca",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "tws",
+                "proyek-akhir-23670155",
+                "server",
+                "pertandingan",
+                "4",
+                "cuaca"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "4. Manajemen User & Role (Admin)",
+      "item": [
+        {
+          "name": "GET /users",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{auth_secret_0cy0}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost/tws/proyek-akhir-23670155/server/users",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "tws",
+                "proyek-akhir-23670155",
+                "server",
+                "users"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "PATCH /users/{id}/role",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{json_web_token_0cy0}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PATCH",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"role\": \"pengurus\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://localhost/tws/proyek-akhir-23670155/server/users/2/role",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "tws",
+                "proyek-akhir-23670155",
+                "server",
+                "users",
+                "2",
+                "role"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "PUT /users/{id}/role",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{auth_secret_0cy0}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PATCH",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"role\": \"anggota\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://localhost/tws/proyek-akhir-23670155/server/users/2/role",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "tws",
+                "proyek-akhir-23670155",
+                "server",
+                "users",
+                "2",
+                "role"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Uji Validasi Role Tidak Valid",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{auth_secret_0cy0}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PUT",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"role\": \"superuser\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://localhost/tws/proyek-akhir-23670155/server/users/2/role",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "tws",
+                "proyek-akhir-23670155",
+                "server",
+                "users",
+                "2",
+                "role"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Uji Guard RBAC Non-Admin",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{auth_secret_0p5y}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost/tws/proyek-akhir-23670155/server/users",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "tws",
+                "proyek-akhir-23670155",
+                "server",
+                "users"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Uji Tanpa Token",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost/tws/proyek-akhir-23670155/server/users",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "tws",
+                "proyek-akhir-23670155",
+                "server",
+                "users"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "5. Log API (Admin)",
+      "item": [
+        {
+          "name": "GET /logs",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{json_web_token_0ftt}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost/tws/proyek-akhir-23670155/server/logs?page=1&limit=20",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "tws",
+                "proyek-akhir-23670155",
+                "server",
+                "logs"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "20"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET /logs?status=...",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{auth_secret_0pf4}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost/tws/proyek-akhir-23670155/server/logs?status=401",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "tws",
+                "proyek-akhir-23670155",
+                "server",
+                "logs"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "401"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET /logs?username=...",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{auth_secret_0pf4}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost/tws/proyek-akhir-23670155/server/logs?username=admin",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "tws",
+                "proyek-akhir-23670155",
+                "server",
+                "logs"
+              ],
+              "query": [
+                {
+                  "key": "username",
+                  "value": "admin"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Kombinasi Filter + Pagination",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{auth_secret_0pf4}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost/tws/proyek-akhir-23670155/server/logs?status=200&username=admin&page=1&limit=10",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "tws",
+                "proyek-akhir-23670155",
+                "server",
+                "logs"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "200"
+                },
+                {
+                  "key": "username",
+                  "value": "admin"
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "10"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Uji Guard RBAC Non-Admin",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{auth_secret_0ohg}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost/tws/proyek-akhir-23670155/server/logs",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "tws",
+                "proyek-akhir-23670155",
+                "server",
+                "logs"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Uji Tanpa Token",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost/tws/proyek-akhir-23670155/server/logs",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "tws",
+                "proyek-akhir-23670155",
+                "server",
+                "logs"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "json_web_token_16cc",
+      "secret": true
+    },
+    {
+      "key": "json_web_token_048u",
+      "secret": true
+    },
+    {
+      "key": "json_web_token_0rl7",
+      "secret": true
+    },
+    {
+      "key": "json_web_token_10jm",
+      "secret": true
+    },
+    {
+      "key": "auth_secret_0cy0",
+      "secret": true
+    },
+    {
+      "key": "json_web_token_0cy0",
+      "secret": true
+    },
+    {
+      "key": "auth_secret_0p5y",
+      "secret": true
+    },
+    {
+      "key": "json_web_token_0pf4",
+      "secret": true
+    },
+    {
+      "key": "auth_secret_0ohg",
+      "secret": true
+    },
+    {
+      "key": "auth_secret_0pf4",
+      "secret": true
+    },
+    {
+      "key": "json_web_token_0ftt",
+      "secret": true
+    }
+  ]
+}
