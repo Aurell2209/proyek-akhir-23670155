@@ -250,26 +250,46 @@ function tangani_pertandingan(PDO $db, array $pengguna, string $method, ?string 
             }
         }
 
+        // memvalidasi dan memperbarui lokasi pertandingan
+        $lokasiBaru    = trim((string) ($input['lokasi'] ?? $match['lokasi']));
+        $lokasiBerubah = (strtolower($lokasiBaru) !== strtolower((string) $match['lokasi']));
+
+        if ($lokasiBaru === '') {
+            kirim(['status' => 'error', 'pesan' => 'Lokasi tidak boleh kosong'], 422);
+        }
+
+        // Jika latitude/longitude tidak dikirim eksplisit dan lokasi berubah, kosongkan ke NULL
+        $latBaru = array_key_exists('latitude', $input)
+            ? ($input['latitude'] === null || $input['latitude'] === '' ? null : (float) $input['latitude'])
+            : ($lokasiBerubah ? null : $match['latitude']);
+
+        // Jika latitude/longitude tidak dikirim eksplisit dan lokasi berubah, kosongkan ke NULL
+        $lonBaru = array_key_exists('longitude', $input)
+            ? ($input['longitude'] === null || $input['longitude'] === '' ? null : (float) $input['longitude'])
+            : ($lokasiBerubah ? null : $match['longitude']);
+
         // memperbarui data pertandingan di database
         $stmt = $db->prepare(
             "UPDATE pertandingan
-             SET lawan = ?, tanggal_main = ?, lokasi = ?,
-                 skor_klub = ?, skor_lawan = ?, status = ?, catatan = ?
-             WHERE id = ?"
+            SET lawan = ?, tanggal_main = ?, lokasi = ?, latitude = ?, longitude = ?,
+                skor_klub = ?, skor_lawan = ?, status = ?, catatan = ?
+            WHERE id = ?"
         );
-        $stmt->execute([
-            trim((string) ($input['lawan'] ?? $match['lawan'])),
-            $tglMain,
-            trim((string) ($input['lokasi'] ?? $match['lokasi'])),
-            $skorKlub,
-            $skorLawan,
-            $statusBaru,
-            $input['catatan'] ?? $match['catatan'],
-            $matchId,
-        ]);
+        $stmt->bindValue(1, trim((string) ($input['lawan'] ?? $match['lawan'])), PDO::PARAM_STR);
+        $stmt->bindValue(2, $tglMain, PDO::PARAM_STR);
+        $stmt->bindValue(3, $lokasiBaru, PDO::PARAM_STR);
+        $stmt->bindValue(4, $latBaru, $latBaru === null ? PDO::PARAM_NULL : PDO::PARAM_STR);
+        $stmt->bindValue(5, $lonBaru, $lonBaru === null ? PDO::PARAM_NULL : PDO::PARAM_STR);
+        $stmt->bindValue(6, $skorKlub, $skorKlub === null ? PDO::PARAM_NULL : PDO::PARAM_INT);
+        $stmt->bindValue(7, $skorLawan, $skorLawan === null ? PDO::PARAM_NULL : PDO::PARAM_INT);
+        $stmt->bindValue(8, $statusBaru, PDO::PARAM_STR);
+        $stmt->bindValue(9, $input['catatan'] ?? $match['catatan'], ($input['catatan'] ?? $match['catatan']) === null ? PDO::PARAM_NULL : PDO::PARAM_STR);
+        $stmt->bindValue(10, $matchId, PDO::PARAM_INT);
+        $stmt->execute();
 
         kirim(['status' => 'sukses', 'pesan' => 'Pertandingan diperbarui']);
     }
+
 
     // menghapus pertandingan DELETE /pertandingan/{id}
     if ($method === 'DELETE' && $id !== null && $aksi === null) {
@@ -314,6 +334,7 @@ function cek_akses_pertandingan(array $user, array $row, bool $forWrite = false)
 }
 
 // mengambil data cuaca pertandingan berdasarkan id pertandingan
+// mengambil data cuaca pertandingan berdasarkan id pertandingan
 function tangani_cuaca_pertandingan(PDO $db, array $pengguna, int $id): void
 {
     // mengambil data pertandingan berdasarkan id
@@ -331,29 +352,47 @@ function tangani_cuaca_pertandingan(PDO $db, array $pengguna, int $id): void
         kirim(['status' => 'error', 'pesan' => 'Pertandingan tidak ditemukan'], 404);
     }
 
-    // mengambil koordinat latitude dan longitude pertandingan dari database, 
-    // lalu mencari koordinat berdasarkan nama lokasi jika koordinat belum tersedia
-    $lat = (float) ($match['latitude'] ?? 0);
-    $lon = (float) ($match['longitude'] ?? 0);
-    if ($lat == 0.0 && $lon == 0.0) {
-        [$lat, $lon] = petakan_koordinat_lokasi((string) $match['lokasi']);
-    }
-
-    // menyiapkan URL API cuaca eksternal (Open-Meteo) dengan parameter latitude, longitude, dan timezone
+    // memeriksa akses pengguna terhadap pertandingan (apakah dia admin/pengurus atau pemilik usulan)
     $baseUrl = rtrim((string) (getenv('OPENMETEO_URL') ?: getenv('WEATHER_API_BASE') ?: 'https://api.open-meteo.com/v1/forecast'), '?');
     $timeout = max(1, min(5, (int) (getenv('API_TIMEOUT_SECONDS') ?: 5)));
-    $ttl     = max(60, (int) (getenv('API_CACHE_TTL_SECONDS') ?: 900));
+    $ttl     = max(60, (int) (getenv('API_CACHE_TTL_SECONDS') ?: 120));
 
-    // membangun query string untuk request ke API Open-Meteo
+    // menentukan koordinat latitude dan longitude, jika kosong atau default Semarang, lakukan geocode otomatis
+    $lat = ($match['latitude'] !== null && $match['latitude'] !== '') ? (float) $match['latitude'] : null;
+    $lon = ($match['longitude'] !== null && $match['longitude'] !== '') ? (float) $match['longitude'] : null;
+
+    // memeriksa apakah lokasi pertandingan default Semarang (lat/lon sekitar -6.9932, 110.4203) dan tidak mengandung kata "semarang" atau "jatidiri"
+    $lokasiStr = (string) $match['lokasi'];
+    $lokasiLower = strtolower($lokasiStr);
+    $isDefaultSemarang = (
+        $lat !== null && $lon !== null &&
+        abs($lat - (-6.9932)) < 0.02 && abs($lon - 110.4203) < 0.02 &&
+        !str_contains($lokasiLower, 'semarang') &&
+        !str_contains($lokasiLower, 'jatidiri')
+    );
+
+    // geocode otomatis jika koordinat kosong, (0,0), atau masih nyangkut di default Semarang
+    if ($lat === null || $lon === null || ($lat == 0.0 && $lon == 0.0) || $isDefaultSemarang) {
+        $geo = geocoding_lokasi_open_meteo($db, $lokasiStr, $timeout, max(3600, $ttl));
+        if ($geo !== null) {
+            $lat = $geo['latitude'];
+            $lon = $geo['longitude'];
+            $upd = $db->prepare('UPDATE pertandingan SET latitude = ?, longitude = ? WHERE id = ?');
+            $upd->execute([$lat, $lon, $id]);
+        } else {
+            [$lat, $lon] = petakan_koordinat_lokasi($lokasiStr);
+        }
+    }
+
     $query = http_build_query([
         'latitude'  => $lat,
         'longitude' => $lon,
         'current'   => 'temperature_2m,precipitation,weather_code,wind_speed_10m',
-        'timezone'  => 'Asia/Jakarta',
+        'timezone'  => 'auto',
     ]);
     $url = "{$baseUrl}?{$query}";
 
-    // Selaraskan cache key dengan entry yang sudah ada di api_cache
+    // menggunakan cache untuk mengurangi beban API eksternal
     $cacheKey = 'openmeteo_' . round($lat, 3) . '_' . round($lon, 3);
     $hasil    = ambil_json_dengan_cache($db, $cacheKey, 'open-meteo', $url, $ttl, $timeout);
 
@@ -366,17 +405,17 @@ function tangani_cuaca_pertandingan(PDO $db, array $pengguna, int $id): void
         ], 503);
     }
 
-    // memetakan data cuaca dari hasil API ke variabel yang lebih mudah digunakan
+    // mengekstrak data cuaca dari hasil API
     $current = is_array($hasil['data']['current'] ?? null) ? $hasil['data']['current'] : [];
     $suhu    = isset($current['temperature_2m']) ? (float) $current['temperature_2m'] : null;
     $hujan   = isset($current['precipitation']) ? (float) $current['precipitation'] : 0.0;
     $angin   = isset($current['wind_speed_10m']) ? (float) $current['wind_speed_10m'] : 0.0;
     $kode    = isset($current['weather_code']) ? (int) $current['weather_code'] : -1;
 
-    // menentukan deskripsi kondisi cuaca berdasarkan kode WMO dan apakah kondisi layak untuk pertandingan
     $kondisi = deskripsi_cuaca_wmo($kode);
     $layak   = ($hujan < 2.0 && $angin < 40.0);
 
+    // mengirim response JSON dengan data cuaca pertandingan
     kirim([
         'status' => 'sukses',
         'pesan'  => 'Data cuaca pertandingan berhasil diproses',
@@ -405,11 +444,143 @@ function tangani_cuaca_pertandingan(PDO $db, array $pengguna, int $id): void
     ], 200);
 }
 
-// memetakan nama lokasi ke koordinat latitude dan longitude (default jika tidak ditemukan)
+// mencari koordinat otomatis lewat Open-Meteo Geocoding API (dengan cache di api_cache)
+function geocoding_lokasi_open_meteo(PDO $db, string $lokasi, int $timeout, int $ttl): ?array
+{
+    // membersihkan input lokasi
+    $bersih = trim($lokasi);
+    if ($bersih === '') {
+        return null;
+    }
+
+    // Hint konteks kota/negara untuk nama stadion yang sering ambigu di geocoding
+    $lower = strtolower($bersih);
+    $hints = [
+        'anfield'         => ['Liverpool', 'United Kingdom'],
+        'bernabeu'        => ['Madrid', 'Spain'],
+        'santiago bernab' => ['Madrid', 'Spain'],
+        'old trafford'    => ['Manchester', 'United Kingdom'],
+        'camp nou'        => ['Barcelona', 'Spain'],
+        'san siro'        => ['Milan', 'Italy'],
+        'jatidiri'        => ['Semarang', 'Indonesia'],
+        'gbk'             => ['Jakarta', 'Indonesia'],
+        'gelora bung kar' => ['Jakarta', 'Indonesia'],
+    ];
+
+    // jika ada hint yang cocok, nama kota/negara ikut ditambahkan
+    $kandidat = [$bersih];
+    $bagian   = array_map('trim', explode(',', $bersih));
+    if (count($bagian) > 1) {
+        $kandidat[] = $bagian[0];
+        $kandidat[] = $bagian[0] . ' ' . end($bagian);
+    }
+
+    // membuang kata jenis tempat/stadion dari nama lokasi sebelum dikirim ke Geocoding API
+    $tanpaStadion = trim((string) preg_replace('/\b(stadion|stadium|estadio|arena|lapangan)\b/i', '', $bagian[0] ?? $bersih));
+    if ($tanpaStadion !== '') {
+        $kandidat[] = $tanpaStadion;
+    }
+
+    // menambahkan konteks kata dari hint
+    $konteksKata = [];
+    foreach ($hints as $kunci => $negaraKota) {
+        if (str_contains($lower, $kunci)) {
+            $kandidat[]   = $negaraKota[0];
+            $kandidat[]   = $kunci . ' ' . $negaraKota[0];
+            $konteksKata  = array_merge($konteksKata, array_map('strtolower', $negaraKota));
+        }
+    }
+
+    // menambahkan kata-kata dari bagian lokasi setelah koma sebagai konteks tambahan
+    if (count($bagian) > 1) {
+        for ($i = 1; $i < count($bagian); $i++) {
+            $konteksKata[] = strtolower($bagian[$i]);
+        }
+    }
+
+    // menyiapkan URL dasar untuk Open-Meteo Geocoding API, menggunakan variabel lingkungan jika tersedia
+    $geoBase  = rtrim((string) (getenv('OPENMETEO_GEOCODING_URL') ?: 'https://geocoding-api.open-meteo.com/v1/search'), '?');
+    $kandidat = array_values(array_unique(array_filter($kandidat)));
+
+    $terbaik = null;
+    $skorTerbaik = -999;
+
+    // mencoba setiap kandidat nama lokasi untuk mendapatkan koordinat terbaik
+    foreach ($kandidat as $nama) {
+        $cacheKey = 'geocoding_v2_' . md5(strtolower($nama));
+        $url      = $geoBase . '?' . http_build_query([
+            'name'     => $nama,
+            'count'    => 5,
+            'language' => 'en',
+            'format'   => 'json',
+        ]);
+
+        // mengambil data geocoding dari cache atau API eksternal
+        $res = ambil_json_dengan_cache($db, $cacheKey, 'open-meteo-geocoding', $url, $ttl, $timeout);
+        if (empty($res['ok']) || empty($res['data']['results']) || !is_array($res['data']['results'])) {
+            continue;
+        }
+
+        // menilai setiap hasil geocoding untuk menentukan koordinat terbaik berdasarkan konteks kata dan nama lokasi
+        foreach ($res['data']['results'] as $r) {
+            if (!isset($r['latitude'], $r['longitude'])) {
+                continue;
+            }
+
+            // menghitung skor kecocokan berdasarkan konteks kata dan nama lokasi
+            $skor = 0;
+            $haystack = strtolower(implode(' ', array_filter([
+                (string) ($r['name'] ?? ''),
+                (string) ($r['admin1'] ?? ''),
+                (string) ($r['admin2'] ?? ''),
+                (string) ($r['country'] ?? ''),
+                (string) ($r['country_code'] ?? ''),
+            ])));
+
+            // menambahkan skor jika kata-kata konteks ditemukan dalam hasil geocoding
+            foreach ($konteksKata as $kata) {
+                $kata = trim($kata);
+                if ($kata !== '' && str_contains($haystack, $kata)) {
+                    $skor += 15;
+                }
+            }
+
+            // Penalti ringan bila nama stadion ikonik jatuh ke koordinat Amerika Utara saat konteks UK/Eropa diminta
+            $lat = (float) $r['latitude'];
+            $lon = (float) $r['longitude'];
+            if (str_contains($lower, 'anfield') && $lon < -20) {
+                $skor -= 40;
+            }
+
+            // Sedikit utamakan hasil pertama dari query paling spesifik
+            if ($nama === $bersih) {
+                $skor += 5;
+            }
+
+            if ($skor > $skorTerbaik) {
+                $skorTerbaik = $skor;
+                $terbaik = [
+                    'latitude'  => $lat,
+                    'longitude' => $lon,
+                    'nama'      => (string) ($r['name'] ?? $nama),
+                    'negara'    => (string) ($r['country'] ?? ''),
+                ];
+            }
+        }
+
+        if ($terbaik !== null && $skorTerbaik >= 15) {
+            break;
+        }
+    }
+
+    return $terbaik;
+}
+
+// memetakan nama lokasi ke koordinat latitude dan longitude (fallback terakhir jika geocoding gagal)
 function petakan_koordinat_lokasi(string $lokasi): array
 {
-    // memetakan lokasi ke koordinat (latitude, longitude) dan nama lokasi yang lebih umum
     $l = strtolower($lokasi);
+    if (str_contains($l, 'anfield') || str_contains($l, 'liverpool')) return [53.4308, -2.9608, 'Liverpool'];
     if (str_contains($l, 'jakarta')) return [-6.2088, 106.8456, 'Jakarta'];
     if (str_contains($l, 'bandung')) return [-6.9175, 107.6191, 'Bandung'];
     if (str_contains($l, 'surabaya')) return [-7.2575, 112.7521, 'Surabaya'];
