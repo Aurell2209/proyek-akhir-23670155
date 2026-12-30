@@ -1,4 +1,6 @@
 <?php
+
+// server/jwt.php
 function muat_env(string $path): void
 {
     if (!is_file($path)) {
@@ -10,6 +12,7 @@ function muat_env(string $path): void
         return;
     }
 
+    // Iterasi melalui setiap baris untuk memuat variabel lingkungan
     foreach ($lines as $line) {
         $line = trim($line);
         if ($line === '' || str_starts_with($line, '#')) {
@@ -19,6 +22,7 @@ function muat_env(string $path): void
         $key = trim($key);
         $val = trim(trim($val), "\"'");
 
+        // Jika variabel lingkungan belum ada, setel nilainya menggunakan putenv dan $_ENV
         if (getenv($key) === false && !array_key_exists($key, $_ENV)) {
             putenv("$key=$val");
             $_ENV[$key] = $val;
@@ -26,6 +30,7 @@ function muat_env(string $path): void
     }
 }
 
+// Fungsi untuk mengambil nilai variabel lingkungan dengan fallback ke default jika tidak ditemukan
 function env_ambil(string $key, string $default = ''): string
 {
     $val = $_ENV[$key] ?? getenv($key);
@@ -35,14 +40,17 @@ function env_ambil(string $key, string $default = ''): string
     return (string) $val;
 }
 
+// Fungsi untuk mendekode base64 URL-safe
 muat_env(dirname(__DIR__) . '/.env');
 
+// Inisialisasi koneksi database menggunakan PDO
 $dbHost = env_ambil('DB_HOST', '127.0.0.1');
 $dbPort = env_ambil('DB_PORT', '3306');
 $dbName = env_ambil('DB_NAME', 'klub_sepakbola');
 $dbUser = env_ambil('DB_USER', 'root');
 $dbPass = env_ambil('DB_PASS', '');
 
+// Buat DSN untuk koneksi PDO dan inisialisasi objek PDO dengan pengaturan yang sesuai
 $dsn = "mysql:host={$dbHost};port={$dbPort};dbname={$dbName};charset=utf8mb4";
 $db = new PDO($dsn, $dbUser, $dbPass, [
     PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,

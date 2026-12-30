@@ -194,6 +194,7 @@
     <input id="alamat" size="50" value="http://localhost/tws/proyek-akhir-23670155/server">
   </p>
 
+  <!-- tombol untuk login, registrasi, dan ganti password -->
   <h2>1. Autentikasi</h2>
   <div class="row">
     <div class="section-box">
@@ -206,6 +207,7 @@
       <div class="token" id="tokenTampil"></div>
     </div>
 
+    <!-- bagian registrasi -->
     <div class="section-box">
       <h3>Registrasi (Role: anggota)</h3>
       <input id="regNama" placeholder="Nama lengkap">
@@ -215,6 +217,7 @@
       <button onclick="registerUser()">Register</button>
     </div>
 
+    <!-- bagian ganti password -->
     <div class="section-box">
       <h3>Ganti Password</h3>
       <input id="passLama" type="password" placeholder="Password lama">
@@ -225,15 +228,19 @@
 
   <div id="pesan">Silakan login terlebih dahulu.</div>
 
+  <!-- bagian daftar klub dan sinkronisasi TheSportsDB -->
   <h2>2. Daftar Klub &amp; Sinkronisasi TheSportsDB</h2>
   <div>
     <input id="cariKlub" placeholder="Cari kode / nama / kota">
     <button onclick="muatKlub()">Muat Klub</button>
+    <!-- bagian sinkronisasi TheSportsDB -->
     <input id="namaSync" placeholder="Nama tim di SportsDB (mis. Persib)">
+    <!-- bagian sinkronisasi TheSportsDB -->
     <button class="sekunder" onclick="syncKlub()">Sync SportsDB</button>
     <span id="hasilSync" class="badge" style="display:none;"></span>
   </div>
 
+  <!--Tabel Klub-->
   <div class="table-wrap">
     <table>
       <thead>
@@ -251,6 +258,7 @@
     </table>
   </div>
 
+  <!-- bagian tambah / ubah klub (hanya untuk admin & pengurus) -->
   <div id="bagianStaffKlub" class="section-box" style="display:none;">
     <h3 id="judulFormKlub">Tambah / Ubah Klub (Admin &amp; Pengurus)</h3>
     <input id="klub_id_edit" type="hidden">
@@ -263,6 +271,7 @@
     <button type="button" onclick="resetFormKlub()">Reset</button>
   </div>
 
+  <!-- bagian pertandingan, usulan, dan cuaca -->
   <h2>3. Pertandingan, Usulan &amp; Cuaca</h2>
   <div class="section-box">
     <h3>Ajukan / Jadwalkan Pertandingan</h3>

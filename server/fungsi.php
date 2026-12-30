@@ -6,6 +6,7 @@
 $username_log = null;
 $waktu_mulai  = $GLOBALS['__req_start'] ?? microtime(true);
 
+// Fungsi untuk mengambil IP klien dari header HTTP_X_FORWARDED_FOR atau REMOTE_ADDR
 function ambil_ip_klien(): string
 {
     $ip = $_SERVER['HTTP_X_FORWARDED_FOR'] ?? $_SERVER['REMOTE_ADDR'] ?? '0.0.0.0';
@@ -15,8 +16,10 @@ function ambil_ip_klien(): string
     return substr($ip, 0, 45);
 }
 
+// Fungsi untuk membersihkan teks log dari informasi sensitif seperti password, token, dan API key
 function bersihkan_teks_log(string $teks): string
 {
+    // Menghapus informasi sensitif dari URL dan query string
     $parsed = parse_url($teks);
     if (is_array($parsed) && isset($parsed['path'])) {
         $path = $parsed['path'];
@@ -35,10 +38,12 @@ function bersihkan_teks_log(string $teks): string
         $teks = $path;
     }
 
+    // Menghapus informasi sensitif dari header Authorization dan query string
     $teks = preg_replace('/(Bearer\s+\S+|token=[^\s&"]+|password=[^\s&"]+|api_key=[^\s&"]+)/i', '[REDACTED]', $teks);
     return substr((string) $teks, 0, 255);
 }
 
+// Fungsi untuk mencatat log API ke database
 function catat_log_api(
     PDO $db,
     string $method,
@@ -54,6 +59,7 @@ function catat_log_api(
             'INSERT INTO log_api (waktu, method, path, status, ip, username, duration_ms, sumber, pesan)
              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)'
         );
+        // Menjalankan query dengan parameter yang telah dibersihkan dan dibatasi panjangnya
         $stmt->execute([
             date('Y-m-d H:i:s'),
             strtoupper(substr($method, 0, 16)),
@@ -70,6 +76,7 @@ function catat_log_api(
     }
 }
 
+// Fungsi untuk mencatat log API eksternal ke database
 function catat_log_eksternal(
     PDO $db,
     string $provider,
@@ -82,12 +89,14 @@ function catat_log_eksternal(
 ): void {
     global $username_log;
 
+    // Menghitung durasi eksekusi dalam milidetik
     $durationMs  = (int) round((microtime(true) - $startTime) * 1000);
     $statusCatat = $berhasil
         ? ($httpStatus > 0 ? $httpStatus : 200)
         : ($httpStatus >= 400 ? $httpStatus : 503);
     $pesan = ($berhasil ? 'OK' : 'FAIL') . ($detail ? ": {$detail}" : '');
 
+    // Mencatat log API eksternal ke database
     catat_log_api(
         $db,
         'EXTERNAL',
@@ -100,10 +109,12 @@ function catat_log_eksternal(
     );
 }
 
+// Fungsi untuk mengirimkan respons JSON ke klien dan mencatat log API
 function kirim(array $data, int $status = 200): void
 {
     global $db, $username_log, $waktu_mulai;
 
+    // Mencegah pencatatan log ganda jika fungsi ini dipanggil beberapa kali
     if (empty($GLOBALS['__log_saved']) && isset($db) && $db instanceof PDO) {
         $GLOBALS['__log_saved'] = true;
         $start      = $GLOBALS['__req_start'] ?? $waktu_mulai;
@@ -116,45 +127,53 @@ function kirim(array $data, int $status = 200): void
         catat_log_api($db, $method, $path, $status, $durationMs, $user, 'api', $pesan);
     }
 
+    // Mengirimkan respons JSON ke klien
     http_response_code($status);
     header('Content-Type: application/json; charset=utf-8');
     echo json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE);
     exit;
 }
 
+// Fungsi untuk mengambil token Bearer dari header Authorization
 function ambil_token(): ?string
 {
     $header = $_SERVER['HTTP_AUTHORIZATION']
         ?? $_SERVER['REDIRECT_HTTP_AUTHORIZATION']
         ?? '';
 
+    // Memeriksa apakah header Authorization memiliki format "Bearer <token
     if (preg_match('/^Bearer\s+(\S+)$/i', trim($header), $cocok)) {
         return $cocok[1];
     }
     return null;
 }
 
+// Fungsi untuk memverifikasi JWT dan mengembalikan payload jika valid
 function wajib_login(): array
 {
     global $jwt_secret, $username_log;
 
+    // Mengambil token dari header Authorization
     $token = ambil_token();
     if (!$token) {
         header('WWW-Authenticate: Bearer');
         kirim(['status' => 'error', 'pesan' => 'Token tidak ada, tidak valid, atau sudah kedaluwarsa'], 401);
     }
 
+    // Memverifikasi token JWT dan mengembalikan payload jika valid
     $payload = verifikasi_jwt_wajib();
     if (!is_array($payload) || empty($payload['sub'])) {
         header('WWW-Authenticate: Bearer');
         kirim(['status' => 'error', 'pesan' => 'Token tidak ada, tidak valid, atau sudah kedaluwarsa'], 401);
     }
 
+    // Menyimpan username dari payload ke variabel global untuk digunakan di log API
     $username_log = $payload['username'] ?? null;
     $GLOBALS['__req_user'] = $username_log;
     return $payload;
 }
 
+// Fungsi untuk memeriksa apakah pengguna memiliki salah satu dari peran yang diizinkan
 function wajib_role(array $pengguna, array $roles): void
 {
     if (!in_array($pengguna['role'] ?? '', $roles, true)) {
@@ -162,11 +181,13 @@ function wajib_role(array $pengguna, array $roles): void
     }
 }
 
+// Fungsi untuk memeriksa apakah pengguna memiliki peran admin
 function wajib_admin(array $pengguna): void
 {
     wajib_role($pengguna, ['admin']);
 }
 
+// Fungsi untuk membatasi jumlah request dari satu IP dalam satu menit
 function batasi_request(): void
 {
     global $db, $batas_umum;
@@ -176,16 +197,19 @@ function batasi_request(): void
         return;
     }
 
+    // Menghitung waktu satu menit yang lalu untuk membatasi jumlah request
     $semenitLalu = date('Y-m-d H:i:s', time() - 60);
     $stmt = $db->prepare('SELECT COUNT(*) FROM log_api WHERE ip = ? AND waktu >= ? AND sumber = ?');
     $stmt->execute([ambil_ip_klien(), $semenitLalu, 'api']);
 
+    // Jika jumlah request melebihi batas, kirimkan respons 429 Too Many Requests
     if ((int) $stmt->fetchColumn() >= $batas) {
         header('Retry-After: 60');
         kirim(['status' => 'error', 'pesan' => 'Terlalu banyak request. Coba lagi 1 menit lagi'], 429);
     }
 }
 
+// Fungsi untuk mengambil data JSON dari API eksternal dengan caching di database (jika terjadi kegagalan, fallback ke cache lama jika ada)
 function ambil_json_dengan_cache(
     PDO $db,
     string $cacheKey,
@@ -232,6 +256,7 @@ function ambil_json_dengan_cache(
     $httpCode = 0;
     $errMsg   = '';
 
+    // Gunakan cURL jika tersedia, jika tidak gunakan file_get_contents dengan stream context
     if (function_exists('curl_init')) {
         $ch = curl_init($url);
         curl_setopt_array($ch, [
@@ -244,6 +269,7 @@ function ambil_json_dengan_cache(
             CURLOPT_HTTPHEADER     => ['Accept: application/json'],
             CURLOPT_USERAGENT      => 'KlubSepakBolaAPI/1.0',
         ]);
+        // Eksekusi request cURL dan ambil respons serta kode HTTP
         $rawBody  = curl_exec($ch);
         $httpCode = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
         if ($rawBody === false) {
@@ -253,6 +279,7 @@ function ambil_json_dengan_cache(
             curl_close($ch);
         }
     } else {
+        // Gunakan file_get_contents dengan stream context jika cURL tidak tersedia
         $ctx = stream_context_create([
             'http' => [
                 'method'        => 'GET',
@@ -261,6 +288,7 @@ function ambil_json_dengan_cache(
                 'header'        => "Accept: application/json\r\nUser-Agent: KlubSepakBolaAPI/1.0\r\n",
             ],
         ]);
+        // Eksekusi request dan ambil respons serta kode HTTP
         $rawBody = @file_get_contents($url, false, $ctx);
         if ($rawBody === false) {
             $errMsg = 'file_get_contents gagal menghubungi API eksternal';
@@ -276,6 +304,7 @@ function ambil_json_dengan_cache(
             $expiresAt = date('Y-m-d H:i:s', time() + $ttl);
             try {
                 $up = $db->prepare(
+                    // Gunakan INSERT ... ON DUPLICATE KEY UPDATE untuk menyimpan atau memperbarui cache di database
                     'INSERT INTO api_cache (cache_key, source_name, payload_json, expires_at)
                      VALUES (?, ?, ?, ?)
                      ON DUPLICATE KEY UPDATE
@@ -284,12 +313,14 @@ function ambil_json_dengan_cache(
                        expires_at = VALUES(expires_at),
                        updated_at = CURRENT_TIMESTAMP'
                 );
+                // Eksekusi query dengan parameter yang telah dibersihkan dan dibatasi panjangnya
                 $up->execute([
                     $cacheKey,
                     $sourceName,
                     json_encode($decoded, JSON_UNESCAPED_UNICODE),
                     $expiresAt,
                 ]);
+                // Catat log sukses penyimpanan cache
             } catch (PDOException $e) {
                 error_log('[API_CACHE_WRITE] ' . $e->getMessage());
             }
@@ -301,10 +332,11 @@ function ambil_json_dengan_cache(
                 'data'   => $decoded,
             ];
         }
+        // Jika JSON tidak valid, catat pesan kesalahan
         $errMsg = 'Format JSON API eksternal tidak valid';
     }
 
-    // Catat detail teknis HANYA di log server
+    // Catat log kegagalan API eksternal dengan informasi sumber, kode HTTP, pesan kesalahan, dan kunci cache
     error_log(sprintf(
         '[API_EXT_FAIL] source=%s http=%d err=%s key=%s',
         $sourceName,
@@ -334,8 +366,10 @@ function ambil_json_dengan_cache(
     ];
 }
 
+// Fungsi untuk mengambil parameter query string untuk pagination, pencarian, dan sorting
 function ambil_params_list(array $allowedSort, string $defaultSort): array
 {
+    // Mengambil parameter page dan limit dari query string, dengan validasi
     $page  = filter_var($_GET['page'] ?? 1, FILTER_VALIDATE_INT);
     $limit = filter_var($_GET['limit'] ?? 10, FILTER_VALIDATE_INT);
 
@@ -346,11 +380,13 @@ function ambil_params_list(array $allowedSort, string $defaultSort): array
         kirim(['status' => 'error', 'pesan' => 'Parameter limit harus bilangan bulat 1-100'], 422);
     }
 
+    // Mengambil parameter q (query) dan sort dari query string, dengan validasi
     $q       = trim((string) ($_GET['q'] ?? ''));
     $sortRaw = trim((string) ($_GET['sort'] ?? $defaultSort));
     $dir     = 'ASC';
     $field   = $sortRaw;
 
+    // Menentukan arah sorting dan nama field berdasarkan format parameter sort
     if (str_starts_with($sortRaw, '-')) {
         $dir   = 'DESC';
         $field = substr($sortRaw, 1);
@@ -359,13 +395,16 @@ function ambil_params_list(array $allowedSort, string $defaultSort): array
         $dir = strtoupper(trim($dirRaw)) === 'DESC' ? 'DESC' : 'ASC';
     }
 
+    // Memeriksa apakah field yang diberikan ada dalam daftar field yang diizinkan untuk sorting
     if (!array_key_exists($field, $allowedSort)) {
         kirim(['status' => 'error', 'pesan' => 'Parameter sort tidak valid'], 422);
     }
 
+    // Mengambil nama kolom SQL yang sesuai dengan field yang diizinkan untuk sorting
     $kolomSql = $allowedSort[$field];
     $offset   = ($page - 1) * $limit;
 
+    // Mengembalikan array berisi parameter pagination, pencarian, dan sorting yang telah divalidasi
     return [
         'page'      => $page,
         'limit'     => $limit,

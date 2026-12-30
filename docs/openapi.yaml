@@ -1,10 +1,11 @@
 openapi: 3.0.3
 info:
   title: API Klub Sepak Bola
-  version: 1.0.0
+  version: 1.1.0
   description: >
     REST API manajemen klub sepak bola, jadwal/usulan pertandingan, RBAC,
-    logging API, dan integrasi cuaca pertandingan (Open-Meteo dengan cache TTL 15 menit).
+    logging API, integrasi cuaca pertandingan (Open-Meteo dengan cache TTL 15 menit),
+    dan integrasi metadata klub (TheSportsDB dengan cache dan fallback).
 servers:
   - url: http://localhost/tws/proyek-akhir-23670155/server
     description: Apache / Laragon
@@ -17,9 +18,9 @@ tags:
   - name: Users
     description: Manajemen pengguna & role (admin)
   - name: Klub
-    description: CRUD klub dan sinkronisasi data eksternal
+    description: CRUD klub, metadata TheSportsDB, dan sinkronisasi data eksternal
   - name: Pertandingan
-    description: CRUD pertandingan, kepemilikan data, skor, dan cuaca laga
+    description: CRUD pertandingan, kepemilikan data, skor, dan cuaca laga (Open-Meteo)
   - name: Logs
     description: Audit log API & panggilan pihak ketiga (admin)
 
@@ -150,6 +151,54 @@ components:
         stadion:
           type: string
           example: Stadion Jatidiri
+    KlubEksternalResponse:
+      type: object
+      properties:
+        status:
+          type: string
+          example: sukses
+        data:
+          type: object
+          properties:
+            klub_id:
+              type: integer
+              example: 1
+            nama_klub:
+              type: string
+              example: PSIS Semarang
+            id_tim_eksternal:
+              type: string
+              nullable: true
+              example: "135812"
+            liga:
+              type: string
+              nullable: true
+              example: Indonesian Liga 1
+            stadion_eksternal:
+              type: string
+              nullable: true
+              example: Jatidiri Stadium
+            logo_url:
+              type: string
+              nullable: true
+              example: https://www.thesportsdb.com/images/media/team/badge/...
+            deskripsi_singkat:
+              type: string
+              nullable: true
+              example: Klub sepak bola asal Semarang.
+        meta_api:
+          type: object
+          properties:
+            penyedia:
+              type: string
+              example: TheSportsDB
+            mode_data:
+              type: string
+              enum: [live, cache, stale_cache]
+              example: live
+            cache_ttl_detik:
+              type: integer
+              example: 900
     PertandinganRequest:
       type: object
       required: [klub_id, lawan, tanggal_main, lokasi]
@@ -290,14 +339,14 @@ components:
             status: error
             pesan: Terlalu banyak percobaan login. Coba lagi nanti.
     ServiceUnavailable:
-      description: Layanan pihak ketiga gagal dan cache tidak tersedia
+      description: Layanan pihak ketiga (Open-Meteo / TheSportsDB) gagal dan cache tidak tersedia
       content:
         application/json:
           schema:
             $ref: '#/components/schemas/ErrorResponse'
           example:
             status: error
-            pesan: Layanan cuaca eksternal sedang tidak tersedia
+            pesan: Layanan pihak ketiga sedang tidak tersedia
 
 paths:
   /:
@@ -535,6 +584,28 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
+
+  /klub/{id}/eksternal:
+    get:
+      tags: [Klub]
+      summary: Profil & metadata klub olahan (TheSportsDB)
+      description: >
+        Mengambil data tim dari TheSportsDB melalui server PHP (cURL, timeout,
+        cache TTL, serta fallback stale cache atau 503 saat gagal).
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/IdParam'
+      responses:
+        '200':
+          description: Metadata klub berhasil diproses
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/KlubEksternalResponse'
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
 
   /pertandingan:
     get:
